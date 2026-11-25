@@ -7,7 +7,9 @@ const int MPU_I2C_ADDR = 0x68;
 // 흔들기 감지 상수
 static int shakeDirectionFlips = 0;
 static unsigned long lastShakeActionTime = 0;
-const unsigned long SHAKE_WINDOW = 1000;
+const unsigned long SHAKE_WINDOW = 1500;   // 3번을 1.5초 안에
+const float SHAKE_MAG_G = 1.8;             // 흔들기 가속도 기준
+const float SHAKE_GYRO_DPS = 180.0;        // 흔들기 회전 기준
 
 // 만보기 임계치
 const float STEP_PEAK_THRESHOLD = 1.15;          // 1.05 -> 1.15 (살짝 건드림 무시)
@@ -147,13 +149,13 @@ MotionResult updateMotion() {
     }
     */
     
-    // 1초 이상 미감지 시 흔들기 카운터 리셋
+    // 1.5초 이상 미감지 시 흔들기 카운터 리셋
     if (now - lastShakeActionTime > SHAKE_WINDOW && shakeDirectionFlips > 0) {
       shakeDirectionFlips = 0;
     }
 
     // 1. 흔들기 감지
-    if (mag > 2.3 && totalGyroSpeed > 250.0) {
+    if (mag > SHAKE_MAG_G && totalGyroSpeed > SHAKE_GYRO_DPS) {   // 상수로 교체
       pendingSteps = 0;                 // 흔들림 시작 -> 쌓이던 걸음 후보 버림
       if (now - lastShakeActionTime > 120) {
         shakeDirectionFlips++;

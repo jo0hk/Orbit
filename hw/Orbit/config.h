@@ -1,8 +1,8 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#define WIFI_SSID             "kys"
-#define WIFI_PASSWORD         "06120814"
+#define WIFI_SSID             "wifi_name"
+#define WIFI_PASSWORD         "wifi_password"
 
 // --- MQTT 브로커 설정 ---
 #define MQTT_SERVER_IP        "mqtt_ip"
@@ -68,6 +68,8 @@
 #define REC_MAX_MS            8000    // 최대 녹음 길이 (약 250KB)
 #define VOICE_READY_WAIT_MS   15000   // 부팅/기상 후 Wi-Fi 연결되면 준비음 (이 시간 넘으면 생략)
 #define VOICE_WIFI_WAIT_MS    5000    // 더블탭 시 Wi-Fi 미연결이면 이만큼 기다린 뒤 시작
+#define EMERGENCY_SHOW_MS       5000   // AI 서버 연결 실패: 슬픈 표정 + 파란 LED 유지 시간
+#define EMERGENCY_WIFI_SHOW_MS  5000   // Wi-Fi 미연결: 슬픈 표정 + 파란 LED 유지 시간
 
 // --- 더블탭 (음성 교신 시작/종료) ---
 #define DOUBLE_TAP_MAX_PRESS_MS  300  // 이보다 짧게 누르면 '탭'

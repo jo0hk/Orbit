@@ -51,6 +51,7 @@ static bool ready = false;
 
 // 메인 루프 쪽 상태: LISTENING/THINKING 표정을 띄운 뒤 아직 응답 표정으로 안 바뀌었는지
 static bool waitingExprActive = false;
+static unsigned long emergencyLedEnd = 0;   // 비상 파란 LED 끝낼 시각 (0이면 없음)
 
 static void postUi(UiEventType type, const char* json = nullptr) {
   UiEvent e;
@@ -69,15 +70,16 @@ static void failSession(const char* reason) {
 // 서버에 닿지 못한 실패: 비상 프로토콜 (EXPR_SAD / blue / short_pulse + 저장된 비상 음성)
 static void failServer(const char* reason) {
   Serial.printf("[Voice] 서버 장애: %s -> 비상 응답\n", reason);
-  postUi(UI_EMERGENCY);
-  state = VOICE_PLAYING;   // 더블탭으로 중단 가능
+  postUi(UI_EMERGENCY, strcmp(reason, "Wi-Fi 미연결") == 0 ? "wifi" : nullptr);   // Wi-Fi 실패 구분
+  stopRequested = false;   // 기다리는 동안 눌린 더블탭은 버림 (비상 음성이 바로 끊기지 않게)
+  state = VOICE_PLAYING;   // 이제부터의 더블탭은 재생 중단
 #if HAS_EMERGENCY_VOICE
   audioOutPlayPcm(EMERGENCY_PCM, EMERGENCY_PCM_LEN, &stopRequested);
 #else
   audioOutTone(220, 300);  // 비상 음성 파일이 오기 전까지 효과음
 #endif
+  stopRequested = false;
 }
-
 // ── HTTP: multipart 업로드 후 응답 본문 수신. 반환: HTTP 상태코드 또는 음수(통신 오류) ──
 static int postVoice(int lux, const String& requestId, String& body) {
   File f = LittleFS.open(REC_PATH, "r");
@@ -220,8 +222,10 @@ static bool isRetryable(int code) {
 }
 
 static void runSession() {
-  if (!waitWiFi(VOICE_WIFI_WAIT_MS)) { failServer("Wi-Fi 미연결"); return; }
-
+  // 부팅·기상 직후(Wi-Fi 붙는 중)에만 기다리고, 그 외에는 바로 비상 응답
+  uint32_t wifiWait = (millis() < VOICE_READY_WAIT_MS) ? VOICE_WIFI_WAIT_MS : 0;
+  if (!waitWiFi(wifiWait)) { failServer("Wi-Fi 미연결"); return; }
+  
   // 1) 녹음
   state = VOICE_LISTENING;
   postUi(UI_LISTENING);
@@ -284,7 +288,7 @@ static void voiceTaskFn(void*) {
     stopRequested = false;
     runSession();
     Serial.printf("[Mem] 힙 여유 %u / 최소 %u bytes, 음성 태스크 스택 여유 %u bytes\n",
-                  ESP.getFreeHeap(), ESP.getMinFreeHeap(), uxTaskGetStackHighWaterMark(nullptr));
+                  (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(), (unsigned)uxTaskGetStackHighWaterMark(nullptr));
     state = VOICE_IDLE;
     postUi(UI_DONE);
   }
@@ -363,12 +367,15 @@ void voiceUpdate() {
         setExpression(EXPR_NORMAL, 0);
         waitingExprActive = false;
         break;
-      case UI_EMERGENCY:   // interface-spec: EXPR_SAD / blue / short_pulse
-        setExpression(EXPR_SAD, 3000);
-        triggerFadeEffect(0, 50, 150, 1000);
+      case UI_EMERGENCY: {   // interface-spec: EXPR_SAD / blue / short_pulse
+        uint32_t ms = (strcmp(e.json, "wifi") == 0) ? EMERGENCY_WIFI_SHOW_MS : EMERGENCY_SHOW_MS;
+        setExpression(EXPR_SAD, ms);
+        triggerBreathEffect(0, 50, 150, 2500);   // 파랑 숨쉬기 (2.5초 주기)
+        emergencyLedEnd = millis() + ms;
         triggerVibration(VIBE_SHORT);
         waitingExprActive = false;
         break;
+      }
       case UI_ERROR:
         setExpression(EXPR_SAD, 2000);
         triggerVibration(VIBE_SHORT);
@@ -379,5 +386,11 @@ void voiceUpdate() {
         waitingExprActive = false;
         break;
     }
+  }
+
+  // 비상 파란 LED 시간이 지나면 단계색으로 복귀
+  if (emergencyLedEnd != 0 && (long)(millis() - emergencyLedEnd) >= 0) {
+    stopLedEffect();
+    emergencyLedEnd = 0;
   }
 }
