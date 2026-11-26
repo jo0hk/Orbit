@@ -3,7 +3,8 @@ r"""키링 비상 음성 WAV 생성 (11-20 HW 요청).
 키링이 AI 서버에 아예 연결하지 못할 때 펌웨어에서 직접 재생할 음성입니다.
 Gemini 만 실패한 경우에는 서버의 EMERGENCY_RESPONSE 가 같은 대사를 보내므로,
 두 경우에 같은 목소리·같은 대사가 나오도록 평소 응답과 같은 TTS 설정
-(ko-KR-InJoonNeural, +10%, 무전 필터, 음량 리미터)으로 만듭니다.
+(config.py 의 tts_voice·tts_rate·tts_pitch, 무전 필터, 음량 리미터)으로 만듭니다.
+목소리 설정을 바꾸면 이 파일을 다시 만들어 HW에 전달합니다.
 
 형식: WAV 16kHz 모노 16bit PCM, 5초 이내 (펌웨어 용량)
 평소 경로 그대로면 edge-tts 가 마침표마다 1초 넘게 쉬어서 약 9초가 됩니다.
@@ -47,8 +48,9 @@ async def build() -> None:
     tts = RadioTTS()
     with tempfile.TemporaryDirectory() as tmp:
         raw = Path(tmp) / "raw.mp3"
+        s = tts._settings
         await edge_tts.Communicate(
-            EMERGENCY_RESPONSE.speech, tts._settings.tts_voice, rate="+10%"
+            EMERGENCY_RESPONSE.speech, s.tts_voice, rate=s.tts_rate, pitch=s.tts_pitch
         ).save(str(raw))
         voice = AudioSegment.from_file(raw)
 

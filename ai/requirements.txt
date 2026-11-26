@@ -29,7 +29,7 @@ librosa                   # MFCC / Pitch 추출
 numpy
 
 # --- TTS / 무전 톤 후처리 ---
-edge-tts                  # ko-KR-InJoonNeural
+edge-tts                  # ko-KR-SunHiNeural (config.py tts_*)
 pydub                     # low_pass_filter + 화이트 노이즈 합성
 
 # --- 기타 ---

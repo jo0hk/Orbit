@@ -24,7 +24,10 @@ class Settings(BaseSettings):
     whisper_compute_type: str = "int8"
 
     # TTS
-    tts_voice: str = "ko-KR-InJoonNeural"
+    # 11-26: 남성(InJoon, +10%) → 여성(SunHi) 높고 빠르게. 오빗 캐릭터를 귀엽게
+    tts_voice: str = "ko-KR-SunHiNeural"
+    tts_rate: str = "+20%"
+    tts_pitch: str = "+50Hz"
 
     # 백엔드(Spring Boot)
     backend_base_url: str = "http://localhost:8080"

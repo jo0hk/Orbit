@@ -1,6 +1,6 @@
 """텍스트 → 무전 톤 음성.
 
-파이프라인: edge-tts(ko-KR-InJoonNeural, rate +10%)
+파이프라인: edge-tts(ko-KR-SunHiNeural, rate +20%, pitch +50Hz — config.py tts_*)
             → low_pass 3000Hz + high_pass 300Hz (무전기 대역)
             → 앞뒤에 화이트 노이즈("치직-") 합성
 
@@ -152,7 +152,8 @@ class RadioTTS:
         raw = out.with_name(out.stem + "_raw.mp3")
 
         try:
-            communicate = edge_tts.Communicate(text, self._settings.tts_voice, rate="+10%")
+            s = self._settings
+            communicate = edge_tts.Communicate(text, s.tts_voice, rate=s.tts_rate, pitch=s.tts_pitch)
             await communicate.save(str(raw))
 
             voice = AudioSegment.from_file(raw)

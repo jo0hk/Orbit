@@ -35,14 +35,28 @@ def _fake_edge_tts(monkeypatch, frame_rate=24000, channels=1):
     data = buf.getvalue()
 
     class Communicate:
-        def __init__(self, text, voice, rate=None):
-            pass
+        calls: list = []
+
+        def __init__(self, text, voice, rate=None, pitch=None):
+            Communicate.calls.append((voice, rate, pitch))
 
         async def save(self, path):
             with open(path, "wb") as f:
                 f.write(data)
 
     monkeypatch.setitem(sys.modules, "edge_tts", types.SimpleNamespace(Communicate=Communicate))
+    return Communicate
+
+
+def test_voice_settings_passed_to_edge_tts(tmp_path, monkeypatch):
+    """목소리·속도·음높이는 config 값 그대로 edge-tts에 넘깁니다 (11-26 목소리 변경)."""
+    from app.config import get_settings
+    from app.core.tts import RadioTTS
+
+    fake = _fake_edge_tts(monkeypatch)
+    asyncio.run(RadioTTS().synthesize("치직- 테스트. 오버", str(tmp_path / "v.wav")))
+    s = get_settings()
+    assert fake.calls == [(s.tts_voice, s.tts_rate, s.tts_pitch)]
 
 
 @pytest.mark.parametrize("plain", [False, True])
